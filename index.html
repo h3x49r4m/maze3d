@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Maze - Algorithm Comparison</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            background: rgba(200,200,200,0.6);
+            padding: 12px 24px;
+            border-radius: 8px;
+            pointer-events: none;
+            z-index: 10;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        #controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(100,100,100,0.6);
+            backdrop-filter: blur(8px);
+            padding: 18px 30px;
+            border-radius: 60px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+            z-index: 20;
+            color: #eee;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        #controls label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+            letter-spacing: 0.3px;
+        }
+        #controls input[type="number"] {
+            width: 60px;
+            padding: 6px 8px;
+            border-radius: 30px;
+            border: none;
+            background: rgba(200, 200, 200, 0.6); // #2a2a3a;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 500;
+            outline: none;
+            border: 1px solid #efefef; // 1px solid #4a4a6a;
+            text-align: center;
+        }
+        #controls input[type="number"]:focus {
+            border-color: #7a7aaa;
+            background: #3a3a5a;
+        }
+        #controls select {
+            padding: 6px 14px;
+            border-radius: 40px;
+            border: none;
+            background: rgba(200, 200, 200, 0.6); // #2a2a3a;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            border: 1px solid #efefef; // 1px solid #4a4a6a;
+        }
+        #controls select:hover {
+            background: #3a3a5a;
+            border-color: #7a7aaa;
+        }
+        #controls button {
+            padding: 6px 20px;
+            border-radius: 40px;
+            border: none;
+            background: rgba(200, 200, 200, 0.6); // #4a6fa5;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            letter-spacing: 0.3px;
+            box-shadow: 0 0 15px rgba(74, 111, 165, 0.3);
+        }
+        #controls button:hover {
+            background: #22aa22; // #5f8bc9;
+            transform: scale(1.02);
+            box-shadow: 0 0 25px rgba(74, 111, 165, 0.6);
+        }
+        #controls button:active {
+            transform: scale(0.97);
+        }
+        #status {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ccc;
+            background: rgba(200,200,200,0.5);
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            backdrop-filter: blur(2px);
+            border: 1px solid rgba(255,255,255,0.1);
+            z-index: 15;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .size-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: rgba(255,255,255,0.05);
+            padding: 4px 14px 4px 18px;
+            border-radius: 40px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .hint {
+            font-size: 0.7rem;
+            opacity: 0.6;
+            margin-left: 4px;
+        }
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .speed-control input[type="range"] {
+            width: 80px;
+            height: 4px;
+            -webkit-appearance: none;
+            background: #4a4a6a;
+            border-radius: 2px;
+            outline: none;
+        }
+        .speed-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #efefef; // #4a6fa5;
+            cursor: pointer;
+        }
+        .speed-control span {
+            font-size: 0.85rem;
+            min-width: 30px;
+            text-align: center;
+        }
+        .camera-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .camera-control label {
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .camera-control input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #22aa22; // #4a6fa5;
+        }
+
+        /* Minimap styles */
+        #minimap {
+            position: absolute;
+            bottom: 100px;
+            right: 20px;
+            width: 220px;
+            height: 220px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 12px;
+            background: rgba(200,200,200,0.75);
+            backdrop-filter: blur(4px);
+            z-index: 25;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+        #minimap canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border-radius: 10px;
+            image-rendering: pixelated;
+        }
+        .minimap-label {
+            position: absolute;
+            top: 6px;
+            left: 10px;
+            color: rgba(255,255,255,0.6);
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            pointer-events: none;
+            z-index: 26;
+        }
+
+        /* Algorithm info overlay */
+        #algoInfo {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            color: white;
+            background: rgba(100,100,100,0.6);
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            z-index: 15;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.1);
+            pointer-events: none;
+            text-align: right;
+        }
+        #algoInfo .algo-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #ffcc44;
+        }
+        #algoInfo .stats {
+            opacity: 0.7;
+            font-size: 0.8rem;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 850px) {
+            #controls { flex-direction: column; gap: 12px; width: 95%; border-radius: 30px; padding: 18px; bottom: 20px; }
+            #controls label { width: 100%; justify-content: center; }
+            .size-group { flex-wrap: wrap; justify-content: center; width: 100%; }
+            #status { bottom: 140px; white-space: normal; }
+            .speed-control input[type="range"] { width: 60px; }
+            #minimap { width: 150px; height: 150px; bottom: 120px; right: 10px; }
+            #algoInfo { top: 70px; right: 10px; padding: 8px 12px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h2>🌿 3D Maze Explorer</h2>
+        <p style="margin:0; opacity:0.8; font-size:0.9rem;">Compare algorithms on the same maze</p>
+    </div>
+    <div id="algoInfo">
+        <div class="algo-name" id="algoNameDisplay">A*</div>
+        <div class="stats" id="algoStats">Visited: 0 · Path: 0</div>
+    </div>
+    <div id="status">⚡ Ready</div>
+    <div id="minimap">
+        <div class="minimap-label">🗺️ MAP</div>
+        <canvas id="minimapCanvas"></canvas>
+    </div>
+    <div id="controls">
+        <div class="size-group">
+            <label>Rows <input type="number" id="rowsInput" value="21" min="5" max="41" step="2"></label>
+            <label>Cols <input type="number" id="colsInput" value="21" min="5" max="41" step="2"></label>
+            <span class="hint">(odd)</span>
+        </div>
+        <label>🔍 Algorithm
+            <select id="algoSelect">
+                <option value="bfs">BFS</option>
+                <option value="dfs">DFS</option>
+                <option value="astar" selected>A*</option>
+                <option value="dijkstra">Dijkstra</option>
+            </select>
+        </label>
+        <div class="speed-control">
+            <span>🐢</span>
+            <input type="range" id="speedSlider" min="1" max="60" value="20" step="1">
+            <span>🐇</span>
+            <span id="speedLabel">20</span>
+        </div>
+        <div class="camera-control">
+            <label>📷 Follow</label>
+            <input type="checkbox" id="followCheckbox" checked>
+        </div>
+        <button id="findPathBtn">🚀 Find Path</button>
+        <button id="resetBtn">🔄 New Maze</button>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.126.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.126.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // --- Configuration ---
+        let MAZE_ROWS = 21;
+        let MAZE_COLS = 21;
+        const CELL_SIZE = 1.0;
+        const WALL_HEIGHT = 0.7;
+        let WALK_SPEED = 0.18;
+        let cameraFollow = true;
+
+        // --- State ---
+        let mazeGrid = [];
+        let scene, camera, renderer, labelRenderer, controls;
+        let wallMeshes = [];
+        let floorMeshes = [];
+        let pathSegments = [];
+        let startMarker, endMarker;
+        let sphere = null;
+        let visitedCubes = [];
+        let currentPath = [];
+        let walkIndex = 0;
+        let isWalking = false;
+        let isPathFound = false;
+        let pathPoints = [];
+        let startPos = { x: 0, z: 0 };
+        let endPos = { x: 0, z: 0 };
+        let labelObjects = [];
+        let decorationObjects = [];
+        let grassPatches = [];
+        let wallFlowers = [];
+        let minimapCtx = null;
+        let minimapCanvas = null;
+        let minimapData = { visited: [], path: [] };
+        let currentAlgo = 'astar';
+        let currentVisitedCount = 0;
+        let currentPathLength = 0;
+
+        // Algorithm colors for visited cells
+        const ALGO_COLORS = {
+            bfs: { visited: 0x44aaff, path: 0xff8800, name: 'BFS' },
+            dfs: { visited: 0xff66aa, path: 0xff4400, name: 'DFS' },
+            astar: { visited: 0x66dd88, path: 0xffcc00, name: 'A*' },
+            dijkstra: { visited: 0xaa88ff, path: 0xff66cc, name: 'Dijkstra' }
+        };
+
+        // --- DOM refs ---
+        const algoSelect = document.getElementById('algoSelect');
+        const findBtn = document.getElementById('findPathBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusDiv = document.getElementById('status');
+        const rowsInput = document.getElementById('rowsInput');
+        const colsInput = document.getElementById('colsInput');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedLabel = document.getElementById('speedLabel');
+        const followCheckbox = document.getElementById('followCheckbox');
+        const algoNameDisplay = document.getElementById('algoNameDisplay');
+        const algoStats = document.getElementById('algoStats');
+
+        // Speed control
+        speedSlider.addEventListener('input', () => {
+            const val = parseInt(speedSlider.value);
+            speedLabel.textContent = val;
+            WALK_SPEED = 0.04 + (val / 20) * 0.36;
+        });
+
+        // Follow control
+        followCheckbox.addEventListener('change', () => {
+            cameraFollow = followCheckbox.checked;
+        });
+
+        // Algorithm selection
+        algoSelect.addEventListener('change', () => {
+            currentAlgo = algoSelect.value;
+            // Re-run the search on the same maze
+            if (mazeGrid.length > 0) {
+                findPath();
+            }
+        });
+
+        // --- Initialize Minimap ---
+        function initMinimap() {
+            minimapCanvas = document.getElementById('minimapCanvas');
+            minimapCtx = minimapCanvas.getContext('2d');
+            resizeMinimap();
+        }
+
+        function resizeMinimap() {
+            if (minimapCanvas) {
+                const rect = minimapCanvas.parentElement.getBoundingClientRect();
+                const size = Math.min(rect.width, rect.height);
+                const dpr = window.devicePixelRatio || 1;
+                minimapCanvas.width = size * dpr;
+                minimapCanvas.height = size * dpr;
+                minimapCanvas.style.width = size + 'px';
+                minimapCanvas.style.height = size + 'px';
+                minimapCtx.scale(dpr, dpr);
+            }
+        }
+
+        // --- Update Minimap ---
+        function updateMinimap() {
+            if (!minimapCtx || !mazeGrid || mazeGrid.length === 0) return;
+
+            const canvas = minimapCanvas;
+            const ctx = minimapCtx;
+            const size = canvas.width / (window.devicePixelRatio || 1);
+            
+            ctx.clearRect(0, 0, size, size);
+
+            const rows = mazeGrid.length;
+            const cols = mazeGrid[0].length;
+            
+            const padding = 2;
+            const cellW = (size - padding * 2) / cols;
+            const cellH = (size - padding * 2) / rows;
+            const offsetX = padding;
+            const offsetY = padding;
+
+            // Draw grid
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    const x = offsetX + j * cellW;
+                    const y = offsetY + i * cellH;
+                    
+                    if (mazeGrid[i][j]) {
+                        ctx.fillStyle = '#6a7a6a';
+                        ctx.fillRect(x, y, cellW, cellH);
+                    } else {
+                        ctx.fillStyle = '#7aaa7a';
+                        ctx.fillRect(x, y, cellW, cellH);
+                    }
+                    
+                    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+                    ctx.lineWidth = 0.5;
+                    ctx.strokeRect(x, y, cellW, cellH);
+                }
+            }
+
+            // Get algorithm colors
+            const algoColors = ALGO_COLORS[currentAlgo] || ALGO_COLORS.astar;
+            const visitedColor = new THREE.Color(algoColors.visited);
+            const pathColor = new THREE.Color(algoColors.path);
+
+            // Draw visited cells with algorithm-specific color
+            if (minimapData.visited) {
+                const r = visitedColor.r * 255;
+                const g = visitedColor.g * 255;
+                const b = visitedColor.b * 255;
+                for (const node of minimapData.visited) {
+                    const x = offsetX + node.z * cellW;
+                    const y = offsetY + node.x * cellH;
+                    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.4)`;
+                    ctx.fillRect(x, y, cellW, cellH);
+                }
+            }
+
+            // Draw path with algorithm-specific color
+            if (minimapData.path && minimapData.path.length > 1) {
+                const path = minimapData.path;
+                const pc = new THREE.Color(algoColors.path);
+                ctx.strokeStyle = `rgb(${pc.r*255|0}, ${pc.g*255|0}, ${pc.b*255|0})`;
+                ctx.lineWidth = Math.max(2, Math.min(cellW, cellH) * 0.5);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.shadowColor = `rgba(${pc.r*255|0}, ${pc.g*255|0}, ${pc.b*255|0}, 0.4)`;
+                ctx.shadowBlur = 4;
+                
+                ctx.beginPath();
+                for (let i = 0; i < path.length; i++) {
+                    const px = offsetX + path[i].z * cellW + cellW / 2;
+                    const py = offsetY + path[i].x * cellH + cellH / 2;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+
+            // Draw start (green circle)
+            ctx.fillStyle = '#44dd88';
+            ctx.shadowColor = 'rgba(68, 221, 136, 0.5)';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            ctx.arc(offsetX + 0 * cellW + cellW/2, offsetY + 0 * cellH + cellH/2, Math.min(cellW, cellH) * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw end (red circle)
+            ctx.fillStyle = '#ff6644';
+            ctx.shadowColor = 'rgba(255, 102, 68, 0.5)';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            ctx.arc(offsetX + (cols-1) * cellW + cellW/2, offsetY + (rows-1) * cellH + cellH/2, Math.min(cellW, cellH) * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Draw sphere position (yellow)
+            if (sphere) {
+                const rows2 = mazeGrid.length;
+                const cols2 = mazeGrid[0].length;
+                const posX = (i) => i * CELL_SIZE - (cols2 - 1) * CELL_SIZE / 2;
+                const posZ = (j) => j * CELL_SIZE - (rows2 - 1) * CELL_SIZE / 2;
+                
+                let bestI = 0, bestJ = 0, bestDist = Infinity;
+                for (let i = 0; i < rows2; i++) {
+                    for (let j = 0; j < cols2; j++) {
+                        const wx = posX(j);
+                        const wz = posZ(i);
+                        const dx = sphere.position.x - wx;
+                        const dz = sphere.position.z - wz;
+                        const dist = dx*dx + dz*dz;
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            bestI = i;
+                            bestJ = j;
+                        }
+                    }
+                }
+                
+                ctx.fillStyle = '#ffcc44';
+                ctx.shadowColor = 'rgba(255, 204, 68, 0.8)';
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(offsetX + bestJ * cellW + cellW/2, offsetY + bestI * cellH + cellH/2, Math.min(cellW, cellH) * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(offsetX, offsetY, cols * cellW, rows * cellH);
+        }
+
+        // --- Initialize Scene ---
+        function initScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB);
+            scene.fog = new THREE.Fog(0x87CEEB, 30, 60);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(12, 12, 18);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+            document.body.appendChild(renderer.domElement);
+
+            labelRenderer = new CSS2DRenderer();
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.domElement.style.position = 'absolute';
+            labelRenderer.domElement.style.top = '0px';
+            labelRenderer.domElement.style.left = '0px';
+            labelRenderer.domElement.style.pointerEvents = 'none';
+            document.body.appendChild(labelRenderer.domElement);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+            controls.autoRotate = false;
+            controls.target.set(0, 0, 0);
+            controls.maxPolarAngle = Math.PI / 2.2;
+            controls.minDistance = 3;
+            controls.maxDistance = 50;
+            controls.enablePan = false;
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0x8899bb, 0.5);
+            scene.add(ambientLight);
+
+            const sunLight = new THREE.DirectionalLight(0xffeedd, 1.4);
+            sunLight.position.set(15, 25, 10);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            const d = 35;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            sunLight.shadow.camera.near = 1;
+            sunLight.shadow.camera.far = 60;
+            sunLight.shadow.bias = -0.001;
+            scene.add(sunLight);
+
+            const fillLight = new THREE.DirectionalLight(0x8888ff, 0.3);
+            fillLight.position.set(-10, 5, -10);
+            scene.add(fillLight);
+
+            const hemiLight = new THREE.HemisphereLight(0x87CEEB, 0x3a7d44, 0.6);
+            scene.add(hemiLight);
+
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+            resizeMinimap();
+            updateMinimap();
+        }
+
+        function makeOdd(n) {
+            return n % 2 === 0 ? n + 1 : n;
+        }
+
+        // --- Maze Generation ---
+        function generateMazeWithGuaranteedPath(rows, cols) {
+            rows = makeOdd(rows);
+            cols = makeOdd(cols);
+            
+            const grid = [];
+            for (let i = 0; i < rows; i++) {
+                grid[i] = [];
+                for (let j = 0; j < cols; j++) {
+                    grid[i][j] = true;
+                }
+            }
+
+            function carve(x, z) {
+                grid[x][z] = false;
+                const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+                for (let i = dirs.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+                }
+                for (const [dx, dz] of dirs) {
+                    const nx = x + dx * 2;
+                    const nz = z + dz * 2;
+                    if (nx >= 0 && nx < rows && nz >= 0 && nz < cols && grid[nx][nz] === true) {
+                        grid[x + dx][z + dz] = false;
+                        carve(nx, nz);
+                    }
+                }
+            }
+
+            carve(0, 0);
+            grid[0][0] = false;
+            grid[rows - 1][cols - 1] = false;
+
+            return grid;
+        }
+
+        // --- Wall Flower Creation ---
+        function createWallFlower(x, y, z, color = null) {
+            const group = new THREE.Group();
+            
+            const colors = [0xff6b6b, 0xffd93d, 0x6bcbff, 0xff8a5c, 0xcc89ff, 0xff4d6d, 0xf9a8d4];
+            const flowerColor = color || colors[Math.floor(Math.random() * colors.length)];
+            
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0x3a7a4a, roughness: 0.8 });
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.12, 4), stemMat);
+            stem.position.y = 0.06;
+            group.add(stem);
+
+            const petalMat = new THREE.MeshStandardMaterial({ 
+                color: flowerColor, 
+                roughness: 0.5,
+                emissive: new THREE.Color(flowerColor),
+                emissiveIntensity: 0.05
+            });
+            
+            for (let i = 0; i < 5; i++) {
+                const angle = (i / 5) * Math.PI * 2 + Math.random() * 0.2;
+                const petal = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.02 + Math.random() * 0.008, 5, 5),
+                    petalMat
+                );
+                petal.position.set(Math.cos(angle) * 0.025, 0.13 + Math.random() * 0.01, Math.sin(angle) * 0.025);
+                petal.scale.x = 0.5 + Math.random() * 0.2;
+                petal.scale.z = 0.5 + Math.random() * 0.2;
+                group.add(petal);
+            }
+            
+            const centerMat = new THREE.MeshStandardMaterial({ 
+                color: 0xffdd44, 
+                emissive: new THREE.Color(0xffaa00), 
+                emissiveIntensity: 0.1 
+            });
+            const center = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), centerMat);
+            center.position.y = 0.13;
+            group.add(center);
+
+            group.position.set(x, y, z);
+            group.rotation.y = Math.random() * Math.PI * 2;
+            
+            return group;
+        }
+
+        // --- Decoration functions ---
+        function createTree(x, z, scale = 1) {
+            const group = new THREE.Group();
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8B5A2B, roughness: 0.9 });
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * scale, 0.08 * scale, 0.4 * scale, 6), trunkMat);
+            trunk.position.y = 0.2 * scale;
+            trunk.castShadow = true;
+            group.add(trunk);
+
+            const foliageMat = new THREE.MeshStandardMaterial({ 
+                color: 0x2d8a4e, roughness: 0.8,
+                emissive: new THREE.Color(0x1a5a2a), emissiveIntensity: 0.05
+            });
+            const foliageMatLight = new THREE.MeshStandardMaterial({ 
+                color: 0x3ca55c, roughness: 0.7,
+                emissive: new THREE.Color(0x2a7a3a), emissiveIntensity: 0.05
+            });
+
+            const sizes = [0.25, 0.2, 0.15];
+            const heights = [0.5, 0.7, 0.9];
+            for (let i = 0; i < 3; i++) {
+                const sphere = new THREE.Mesh(
+                    new THREE.SphereGeometry(sizes[i] * scale, 6, 6),
+                    i % 2 === 0 ? foliageMat : foliageMatLight
+                );
+                sphere.position.y = heights[i] * scale;
+                sphere.scale.x = 1 + (i * 0.1);
+                sphere.scale.z = 1 + (i * 0.1);
+                sphere.castShadow = true;
+                group.add(sphere);
+            }
+
+            group.position.set(x, 0, z);
+            return group;
+        }
+
+        function createGrassPatch(x, z, size = 0.3) {
+            const group = new THREE.Group();
+            const grassMat = new THREE.MeshStandardMaterial({ 
+                color: 0x4a8c5a, roughness: 0.9,
+                emissive: new THREE.Color(0x2a5a3a), emissiveIntensity: 0.03
+            });
+            const count = 5 + Math.floor(Math.random() * 8);
+            for (let i = 0; i < count; i++) {
+                const blade = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.01, 0.015, 0.08 + Math.random() * 0.12, 3),
+                    grassMat
+                );
+                const angle = Math.random() * Math.PI * 2;
+                const dist = Math.random() * size;
+                blade.position.set(
+                    Math.cos(angle) * dist,
+                    0.04 + Math.random() * 0.02,
+                    Math.sin(angle) * dist
+                );
+                blade.rotation.z = (Math.random() - 0.5) * 0.3;
+                blade.rotation.x = (Math.random() - 0.5) * 0.3;
+                blade.castShadow = true;
+                group.add(blade);
+            }
+            group.position.set(x, 0, z);
+            return group;
+        }
+
+        function createGroundFlower(x, z) {
+            const group = new THREE.Group();
+            const colors = [0xff6b6b, 0xffd93d, 0x6bcbff, 0xff8a5c, 0xcc89ff];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0x3a7a4a, roughness: 0.9 });
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.15, 4), stemMat);
+            stem.position.y = 0.075;
+            group.add(stem);
+
+            const petalMat = new THREE.MeshStandardMaterial({ 
+                color: color, roughness: 0.6,
+                emissive: new THREE.Color(color), emissiveIntensity: 0.05
+            });
+            for (let i = 0; i < 5; i++) {
+                const angle = (i / 5) * Math.PI * 2;
+                const petal = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.025, 5, 5),
+                    petalMat
+                );
+                petal.position.set(Math.cos(angle) * 0.025, 0.16, Math.sin(angle) * 0.025);
+                petal.scale.x = 0.6;
+                petal.scale.z = 0.6;
+                group.add(petal);
+            }
+            
+            const centerMat = new THREE.MeshStandardMaterial({ color: 0xffdd44, emissive: new THREE.Color(0xffaa00), emissiveIntensity: 0.1 });
+            const center = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), centerMat);
+            center.position.y = 0.16;
+            group.add(center);
+
+            group.position.set(x, 0, z);
+            return group;
+        }
+
+        // --- Decorate Maze ---
+        function decorateMaze(grid) {
+            decorationObjects.forEach(obj => scene.remove(obj));
+            decorationObjects = [];
+            grassPatches.forEach(obj => scene.remove(obj));
+            grassPatches = [];
+            wallFlowers.forEach(obj => scene.remove(obj));
+            wallFlowers = [];
+
+            const rows = grid.length;
+            const cols = grid[0].length;
+            const posX = (i) => i * CELL_SIZE - (cols - 1) * CELL_SIZE / 2;
+            const posZ = (j) => j * CELL_SIZE - (rows - 1) * CELL_SIZE / 2;
+
+            // Ground decorations
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    if (!grid[i][j]) {
+                        const x = posX(j);
+                        const z = posZ(i);
+                        if ((i === 0 && j === 0) || (i === rows - 1 && j === cols - 1)) continue;
+                        
+                        if (Math.random() < 0.35) {
+                            const grass = createGrassPatch(x, z, 0.2 + Math.random() * 0.2);
+                            scene.add(grass);
+                            grassPatches.push(grass);
+                        }
+                        if (Math.random() < 0.06) {
+                            const flower = createGroundFlower(x, z);
+                            scene.add(flower);
+                            decorationObjects.push(flower);
+                        }
+                    }
+                }
+            }
+
+            // Wall flowers
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    if (grid[i][j]) {
+                        const x = posX(j);
+                        const z = posZ(i);
+                        
+                        if ((i === 0 && j === 0) || (i === rows - 1 && j === cols - 1)) continue;
+                        if (Math.abs(x) < 1.5 && Math.abs(z) < 1.5) continue;
+                        if (Math.abs(x - posX(cols-1)) < 1.5 && Math.abs(z - posZ(rows-1)) < 1.5) continue;
+                        
+                        if (Math.random() < 0.65) {
+                            const flower = createWallFlower(
+                                x + (Math.random() - 0.5) * 0.5,
+                                WALL_HEIGHT + 0.05 + Math.random() * 0.1,
+                                z + (Math.random() - 0.5) * 0.5
+                            );
+                            scene.add(flower);
+                            wallFlowers.push(flower);
+                            decorationObjects.push(flower);
+                        }
+                        
+                        if (Math.random() < 0.08) {
+                            const sides = [];
+                            if (i > 0 && !grid[i-1][j]) sides.push({ dx: 0, dz: -0.5, ry: 0 });
+                            if (i < rows-1 && !grid[i+1][j]) sides.push({ dx: 0, dz: 0.5, ry: Math.PI });
+                            if (j > 0 && !grid[i][j-1]) sides.push({ dx: -0.5, dz: 0, ry: -Math.PI/2 });
+                            if (j < cols-1 && !grid[i][j+1]) sides.push({ dx: 0.5, dz: 0, ry: Math.PI/2 });
+                            
+                            if (sides.length > 0) {
+                                const side = sides[Math.floor(Math.random() * sides.length)];
+                                const flower = createWallFlower(
+                                    x + side.dx * 0.5,
+                                    0.2 + Math.random() * 0.3,
+                                    z + side.dz * 0.5,
+                                    [0xff6b6b, 0xffd93d, 0x6bcbff, 0xff8a5c, 0xcc89ff][Math.floor(Math.random() * 5)]
+                                );
+                                flower.rotation.y = side.ry + (Math.random() - 0.5) * 0.5;
+                                scene.add(flower);
+                                wallFlowers.push(flower);
+                                decorationObjects.push(flower);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Trees
+            const treePositions = [];
+            for (let i = 0; i < rows; i += 2) {
+                for (let j = 0; j < cols; j += 2) {
+                    if (grid[i][j] && Math.random() < 0.25) {
+                        const x = posX(j);
+                        const z = posZ(i);
+                        if (Math.abs(x) < 1.5 && Math.abs(z) < 1.5) continue;
+                        if (Math.abs(x - posX(cols-1)) < 1.5 && Math.abs(z - posZ(rows-1)) < 1.5) continue;
+                        treePositions.push({ x, z });
+                    }
+                }
+            }
+
+            for (const pos of treePositions) {
+                const scale = 0.5 + Math.random() * 0.6;
+                const tree = createTree(pos.x, pos.z, scale);
+                scene.add(tree);
+                decorationObjects.push(tree);
+                
+                if (Math.random() < 0.3) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const dist = 0.4 + Math.random() * 0.4;
+                    const tree2 = createTree(
+                        pos.x + Math.cos(angle) * dist,
+                        pos.z + Math.sin(angle) * dist,
+                        scale * 0.6
+                    );
+                    scene.add(tree2);
+                    decorationObjects.push(tree2);
+                }
+            }
+        }
+
+        // --- Build 3D Maze ---
+        function buildMaze(grid) {
+            wallMeshes.forEach(mesh => scene.remove(mesh));
+            floorMeshes.forEach(mesh => scene.remove(mesh));
+            wallMeshes = [];
+            floorMeshes = [];
+            
+            pathSegments.forEach(seg => scene.remove(seg));
+            pathSegments = [];
+            
+            if (startMarker) { scene.remove(startMarker); startMarker = null; }
+            if (endMarker) { scene.remove(endMarker); endMarker = null; }
+            if (sphere) { scene.remove(sphere); sphere = null; }
+            visitedCubes.forEach(cube => scene.remove(cube));
+            visitedCubes = [];
+            labelObjects.forEach(obj => scene.remove(obj));
+            labelObjects = [];
+            decorationObjects.forEach(obj => scene.remove(obj));
+            decorationObjects = [];
+            grassPatches.forEach(obj => scene.remove(obj));
+            grassPatches = [];
+            wallFlowers.forEach(obj => scene.remove(obj));
+            wallFlowers = [];
+
+            const rows = grid.length;
+            const cols = grid[0].length;
+            
+            const wallMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x8a9a8a, roughness: 0.8, metalness: 0.05,
+                emissive: new THREE.Color(0x3a4a3a), emissiveIntensity: 0.05
+            });
+            const floorMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x5a8a5a, roughness: 0.9, metalness: 0.0,
+                emissive: new THREE.Color(0x3a6a3a), emissiveIntensity: 0.03
+            });
+            const startMaterial = new THREE.MeshStandardMaterial({ color: 0x44dd88, emissive: new THREE.Color(0x22aa55), emissiveIntensity: 0.3, roughness: 0.4 });
+            const endMaterial = new THREE.MeshStandardMaterial({ color: 0xff6644, emissive: new THREE.Color(0xcc4422), emissiveIntensity: 0.3, roughness: 0.4 });
+
+            const posX = (i) => i * CELL_SIZE - (cols - 1) * CELL_SIZE / 2;
+            const posZ = (j) => j * CELL_SIZE - (rows - 1) * CELL_SIZE / 2;
+
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    const x = posX(j);
+                    const z = posZ(i);
+                    const isWall = grid[i][j];
+                    
+                    const floorGeo = new THREE.BoxGeometry(CELL_SIZE * 0.98, 0.06, CELL_SIZE * 0.98);
+                    const floor = new THREE.Mesh(floorGeo, floorMaterial);
+                    floor.position.set(x, -0.03, z);
+                    floor.receiveShadow = true;
+                    floor.castShadow = false;
+                    scene.add(floor);
+                    floorMeshes.push(floor);
+
+                    if (isWall) {
+                        const wallMat = wallMaterial.clone();
+                        const variation = 0.8 + Math.random() * 0.4;
+                        wallMat.color.multiplyScalar(variation);
+                        const wallGeo = new THREE.BoxGeometry(CELL_SIZE * 0.98, WALL_HEIGHT, CELL_SIZE * 0.98);
+                        const wall = new THREE.Mesh(wallGeo, wallMat);
+                        wall.position.set(x, WALL_HEIGHT/2, z);
+                        wall.castShadow = true;
+                        wall.receiveShadow = true;
+                        scene.add(wall);
+                        wallMeshes.push(wall);
+                    }
+                }
+            }
+
+            const startPos3 = new THREE.Vector3(posX(0), 0.3, posZ(0));
+            const endPos3 = new THREE.Vector3(posX(cols - 1), 0.3, posZ(rows - 1));
+
+            const sphereGeo = new THREE.SphereGeometry(0.35, 16, 16);
+            const startSphere = new THREE.Mesh(sphereGeo, startMaterial);
+            startSphere.position.copy(startPos3);
+            startSphere.position.y = 0.4;
+            scene.add(startSphere);
+            startMarker = startSphere;
+
+            const endSphere = new THREE.Mesh(sphereGeo, endMaterial);
+            endSphere.position.copy(endPos3);
+            endSphere.position.y = 0.4;
+            scene.add(endSphere);
+            endMarker = endSphere;
+
+            const walkerMat = new THREE.MeshStandardMaterial({ 
+                color: 0xffaa44, emissive: 0xff6600, emissiveIntensity: 0.4,
+                roughness: 0.3, metalness: 0.1
+            });
+            const walker = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 20), walkerMat);
+            walker.position.copy(startPos3);
+            walker.position.y = 0.4;
+            walker.castShadow = true;
+            scene.add(walker);
+            sphere = walker;
+
+            // Labels
+            const startLabelDiv = document.createElement('div');
+            startLabelDiv.textContent = '🏁 Start';
+            startLabelDiv.style.color = '#88ffaa';
+            startLabelDiv.style.fontWeight = 'bold';
+            startLabelDiv.style.textShadow = '0 0 15px rgba(0,0,0,0.9)';
+            const startLabel = new CSS2DObject(startLabelDiv);
+            startLabel.position.set(startPos3.x, 1.2, startPos3.z);
+            scene.add(startLabel);
+            labelObjects.push(startLabel);
+
+            const endLabelDiv = document.createElement('div');
+            endLabelDiv.textContent = '⭐ Goal';
+            endLabelDiv.style.color = '#ffaa77';
+            endLabelDiv.style.fontWeight = 'bold';
+            endLabelDiv.style.textShadow = '0 0 15px rgba(0,0,0,0.9)';
+            const endLabel = new CSS2DObject(endLabelDiv);
+            endLabel.position.set(endPos3.x, 1.2, endPos3.z);
+            scene.add(endLabel);
+            labelObjects.push(endLabel);
+
+            decorateMaze(grid);
+
+            const centerX = (posX(0) + posX(cols - 1)) / 2;
+            const centerZ = (posZ(0) + posZ(rows - 1)) / 2;
+            controls.target.set(centerX, 0, centerZ);
+            
+            const maxDim = Math.max(rows, cols);
+            const dist = Math.max(10, maxDim * 1.4);
+            camera.position.set(centerX + dist * 0.7, dist * 0.7, centerZ + dist * 0.7);
+            controls.update();
+
+            const oldGrid = scene.getObjectByName('gridHelper');
+            if (oldGrid) scene.remove(oldGrid);
+
+            currentPath = [];
+            pathPoints = [];
+            walkIndex = 0;
+            isWalking = false;
+            isPathFound = false;
+            startPos = { x: 0, z: 0 };
+            endPos = { x: rows - 1, z: cols - 1 };
+            minimapData = { visited: [], path: [] };
+            
+            return { rows, cols };
+        }
+
+        // --- Pathfinding ---
+        function getNeighbors(grid, node) {
+            const { x, z } = node;
+            const dirs = [[0,1],[0,-1],[1,0],[-1,0]];
+            const neighbors = [];
+            for (const [dx, dz] of dirs) {
+                const nx = x + dx;
+                const nz = z + dz;
+                if (nx >= 0 && nx < grid.length && nz >= 0 && nz < grid[0].length && !grid[nx][nz]) {
+                    neighbors.push({ x: nx, z: nz });
+                }
+            }
+            return neighbors;
+        }
+
+        function heuristic(a, b) {
+            return Math.abs(a.x - b.x) + Math.abs(a.z - b.z);
+        }
+
+        function reconstructPath(cameFrom, current) {
+            const path = [];
+            while (current) {
+                path.push(current);
+                current = cameFrom.get(`${current.x},${current.z}`);
+            }
+            return path.reverse();
+        }
+
+        function bfs(grid, start, end) {
+            const queue = [start];
+            const visited = new Set();
+            const cameFrom = new Map();
+            visited.add(`${start.x},${start.z}`);
+            const visitedOrder = [];
+            while (queue.length > 0) {
+                const current = queue.shift();
+                visitedOrder.push(current);
+                if (current.x === end.x && current.z === end.z) {
+                    return { path: reconstructPath(cameFrom, current), visited: visitedOrder };
+                }
+                for (const neighbor of getNeighbors(grid, current)) {
+                    const key = `${neighbor.x},${neighbor.z}`;
+                    if (!visited.has(key)) {
+                        visited.add(key);
+                        cameFrom.set(key, current);
+                        queue.push(neighbor);
+                    }
+                }
+            }
+            return { path: null, visited: visitedOrder };
+        }
+
+        function dfs(grid, start, end) {
+            const stack = [start];
+            const visited = new Set();
+            const cameFrom = new Map();
+            visited.add(`${start.x},${start.z}`);
+            const visitedOrder = [];
+            while (stack.length > 0) {
+                const current = stack.pop();
+                visitedOrder.push(current);
+                if (current.x === end.x && current.z === end.z) {
+                    return { path: reconstructPath(cameFrom, current), visited: visitedOrder };
+                }
+                for (const neighbor of getNeighbors(grid, current)) {
+                    const key = `${neighbor.x},${neighbor.z}`;
+                    if (!visited.has(key)) {
+                        visited.add(key);
+                        cameFrom.set(key, current);
+                        stack.push(neighbor);
+                    }
+                }
+            }
+            return { path: null, visited: visitedOrder };
+        }
+
+        function dijkstra(grid, start, end) {
+            const openSet = [start];
+            const cameFrom = new Map();
+            const gScore = new Map();
+            gScore.set(`${start.x},${start.z}`, 0);
+            const visitedOrder = [];
+            while (openSet.length > 0) {
+                openSet.sort((a, b) => gScore.get(`${a.x},${a.z}`) - gScore.get(`${b.x},${b.z}`));
+                const current = openSet.shift();
+                visitedOrder.push(current);
+                if (current.x === end.x && current.z === end.z) {
+                    return { path: reconstructPath(cameFrom, current), visited: visitedOrder };
+                }
+                for (const neighbor of getNeighbors(grid, current)) {
+                    const tentative = gScore.get(`${current.x},${current.z}`) + 1;
+                    const key = `${neighbor.x},${neighbor.z}`;
+                    if (!gScore.has(key) || tentative < gScore.get(key)) {
+                        cameFrom.set(key, current);
+                        gScore.set(key, tentative);
+                        if (!openSet.some(n => n.x === neighbor.x && n.z === neighbor.z)) {
+                            openSet.push(neighbor);
+                        }
+                    }
+                }
+            }
+            return { path: null, visited: visitedOrder };
+        }
+
+        function aStar(grid, start, end) {
+            const openSet = [start];
+            const cameFrom = new Map();
+            const gScore = new Map();
+            const fScore = new Map();
+            gScore.set(`${start.x},${start.z}`, 0);
+            fScore.set(`${start.x},${start.z}`, heuristic(start, end));
+            const visitedOrder = [];
+            while (openSet.length > 0) {
+                openSet.sort((a, b) => fScore.get(`${a.x},${a.z}`) - fScore.get(`${b.x},${b.z}`));
+                const current = openSet.shift();
+                visitedOrder.push(current);
+                if (current.x === end.x && current.z === end.z) {
+                    return { path: reconstructPath(cameFrom, current), visited: visitedOrder };
+                }
+                for (const neighbor of getNeighbors(grid, current)) {
+                    const tentative = gScore.get(`${current.x},${current.z}`) + 1;
+                    const key = `${neighbor.x},${neighbor.z}`;
+                    if (!gScore.has(key) || tentative < gScore.get(key)) {
+                        cameFrom.set(key, current);
+                        gScore.set(key, tentative);
+                        fScore.set(key, tentative + heuristic(neighbor, end));
+                        if (!openSet.some(n => n.x === neighbor.x && n.z === neighbor.z)) {
+                            openSet.push(neighbor);
+                        }
+                    }
+                }
+            }
+            return { path: null, visited: visitedOrder };
+        }
+
+        // --- Display Visited Cells with Algorithm-Specific Colors ---
+        function displayVisited(visitedNodes) {
+            visitedCubes.forEach(cube => scene.remove(cube));
+            visitedCubes = [];
+
+            const rows = mazeGrid.length;
+            const cols = mazeGrid[0].length;
+            const posX = (i) => i * CELL_SIZE - (cols - 1) * CELL_SIZE / 2;
+            const posZ = (j) => j * CELL_SIZE - (rows - 1) * CELL_SIZE / 2;
+
+            // Get algorithm color
+            const algoColors = ALGO_COLORS[currentAlgo] || ALGO_COLORS.astar;
+            const color = new THREE.Color(algoColors.visited);
+
+            const material = new THREE.MeshStandardMaterial({
+                color: color,
+                transparent: true,
+                opacity: 0.3,
+                emissive: color,
+                emissiveIntensity: 0.1
+            });
+
+            for (const node of visitedNodes) {
+                const x = posX(node.z);
+                const z = posZ(node.x);
+                const cube = new THREE.Mesh(new THREE.BoxGeometry(CELL_SIZE * 0.85, 0.06, CELL_SIZE * 0.85), material);
+                cube.position.set(x, 0.03, z);
+                scene.add(cube);
+                visitedCubes.push(cube);
+            }
+            
+            currentVisitedCount = visitedNodes.length;
+            minimapData.visited = visitedNodes;
+            updateMinimap();
+            updateStats();
+        }
+
+        // --- Add path segment with algorithm-specific color ---
+        function addPathSegment(p1, p2) {
+            const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+            const direction = new THREE.Vector3().copy(p2).sub(p1);
+            const length = direction.length();
+            direction.normalize();
+
+            const algoColors = ALGO_COLORS[currentAlgo] || ALGO_COLORS.astar;
+            const color = new THREE.Color(algoColors.path);
+
+            const cylinder = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.06, length, 6),
+                new THREE.MeshStandardMaterial({
+                    color: color,
+                    emissive: color,
+                    emissiveIntensity: 0.5,
+                    transparent: true,
+                    opacity: 0.9,
+                    roughness: 0.3
+                })
+            );
+            cylinder.position.copy(mid);
+            cylinder.quaternion.setFromUnitVectors(
+                new THREE.Vector3(0, 1, 0),
+                direction
+            );
+            cylinder.castShadow = true;
+            scene.add(cylinder);
+            pathSegments.push(cylinder);
+        }
+
+        // --- Update stats display ---
+        function updateStats() {
+            const algoColors = ALGO_COLORS[currentAlgo] || ALGO_COLORS.astar;
+            algoNameDisplay.textContent = algoColors.name;
+            algoNameDisplay.style.color = `#${new THREE.Color(algoColors.path).getHexString()}`;
+            algoStats.textContent = `Visited: ${currentVisitedCount} · Path: ${currentPathLength}`;
+        }
+
+        // --- Start Walking ---
+        function startWalking(path) {
+            if (!path || path.length < 2) {
+                statusDiv.textContent = '❌ No path found!';
+                return;
+            }
+
+            currentPathLength = path.length;
+            statusDiv.textContent = `🚶 Walking... Path length: ${path.length}`;
+            
+            const rows = mazeGrid.length;
+            const cols = mazeGrid[0].length;
+            const posX = (i) => i * CELL_SIZE - (cols - 1) * CELL_SIZE / 2;
+            const posZ = (j) => j * CELL_SIZE - (rows - 1) * CELL_SIZE / 2;
+
+            pathPoints = path.map(p => {
+                const x = posX(p.z);
+                const z = posZ(p.x);
+                return new THREE.Vector3(x, 0.4, z);
+            });
+
+            minimapData.path = path;
+            updateMinimap();
+            updateStats();
+
+            walkIndex = 0;
+            isWalking = true;
+            isPathFound = true;
+            
+            pathSegments.forEach(seg => scene.remove(seg));
+            pathSegments = [];
+            
+            if (sphere) {
+                sphere.position.copy(pathPoints[0]);
+            }
+        }
+
+        // --- Update Walking with camera follow ---
+        function updateWalking() {
+            if (!isWalking || !sphere || walkIndex >= pathPoints.length - 1) {
+                if (isWalking && walkIndex >= pathPoints.length - 1) {
+                    isWalking = false;
+                    statusDiv.textContent = '✅ Arrived at goal!';
+                }
+                return;
+            }
+
+            const startPosP = pathPoints[walkIndex];
+            const endPosP = pathPoints[walkIndex + 1];
+            const step = WALK_SPEED;
+
+            const currentPos = sphere.position;
+            const diff = new THREE.Vector3().copy(endPosP).sub(currentPos);
+            const distance = diff.length();
+
+            if (distance < 0.01) {
+                sphere.position.copy(endPosP);
+                walkIndex++;
+                
+                if (walkIndex > 0 && walkIndex < pathPoints.length) {
+                    addPathSegment(pathPoints[walkIndex - 1], pathPoints[walkIndex]);
+                }
+                
+                updateMinimap();
+                
+                if (walkIndex >= pathPoints.length - 1) {
+                    isWalking = false;
+                    statusDiv.textContent = '✅ Arrived at goal!';
+                }
+            } else {
+                const moveAmount = Math.min(step, distance);
+                const move = diff.clone().normalize().multiplyScalar(moveAmount);
+                sphere.position.add(move);
+                sphere.position.y = 0.4 + Math.sin(Date.now() * 0.008) * 0.04;
+            }
+
+            // Camera follow
+            if (cameraFollow && sphere) {
+                const targetPos = sphere.position.clone();
+                const offset = new THREE.Vector3(4, 3, 4);
+                const desiredPos = targetPos.clone().add(offset);
+                
+                camera.position.lerp(desiredPos, 0.05);
+                controls.target.lerp(targetPos, 0.05);
+                controls.update();
+            }
+        }
+
+        // --- Find Path ---
+        function findPath() {
+            const algo = currentAlgo;
+            const start = { x: 0, z: 0 };
+            const end = { x: mazeGrid.length - 1, z: mazeGrid[0].length - 1 };
+            let result = null;
+
+            statusDiv.textContent = `⏳ Searching with ${ALGO_COLORS[algo].name}...`;
+
+            // Clear old path and visited
+            pathSegments.forEach(seg => scene.remove(seg));
+            pathSegments = [];
+            visitedCubes.forEach(cube => scene.remove(cube));
+            visitedCubes = [];
+            currentPathLength = 0;
+            currentVisitedCount = 0;
+
+            requestAnimationFrame(() => {
+                switch (algo) {
+                    case 'bfs': result = bfs(mazeGrid, start, end); break;
+                    case 'dfs': result = dfs(mazeGrid, start, end); break;
+                    case 'dijkstra': result = dijkstra(mazeGrid, start, end); break;
+                    case 'astar': result = aStar(mazeGrid, start, end); break;
+                    default: result = aStar(mazeGrid, start, end);
+                }
+
+                if (result && result.visited) {
+                    displayVisited(result.visited);
+                }
+
+                if (result && result.path) {
+                    startWalking(result.path);
+                } else {
+                    statusDiv.textContent = '❌ No path found!';
+                    algoStats.textContent = 'Visited: ' + (result?.visited?.length || 0) + ' · No path';
+                }
+            });
+        }
+
+        // --- Reset Maze ---
+        function resetMaze() {
+            let rows = parseInt(rowsInput.value) || 21;
+            let cols = parseInt(colsInput.value) || 21;
+            
+            rows = makeOdd(rows);
+            cols = makeOdd(cols);
+            
+            rowsInput.value = rows;
+            colsInput.value = cols;
+            
+            MAZE_ROWS = rows;
+            MAZE_COLS = cols;
+            
+            mazeGrid = generateMazeWithGuaranteedPath(MAZE_ROWS, MAZE_COLS);
+            const { rows: actualRows, cols: actualCols } = buildMaze(mazeGrid);
+            
+            visitedCubes.forEach(cube => scene.remove(cube));
+            visitedCubes = [];
+            pathSegments.forEach(seg => scene.remove(seg));
+            pathSegments = [];
+            currentPath = [];
+            pathPoints = [];
+            walkIndex = 0;
+            isWalking = false;
+            isPathFound = false;
+            currentVisitedCount = 0;
+            currentPathLength = 0;
+            minimapData = { visited: [], path: [] };
+            updateMinimap();
+            updateStats();
+            statusDiv.textContent = `🌿 New ${actualRows}×${actualCols} maze`;
+        }
+
+        // --- Animation Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            updateWalking();
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+
+        // --- Initialization ---
+        function init() {
+            initScene();
+            initMinimap();
+            
+            rowsInput.value = 21;
+            colsInput.value = 21;
+            speedSlider.value = 20;
+            speedLabel.textContent = '20';
+            WALK_SPEED = 0.18;
+            followCheckbox.checked = true;
+            cameraFollow = true;
+            currentAlgo = 'astar';
+            algoSelect.value = 'astar';
+            
+            MAZE_ROWS = 21;
+            MAZE_COLS = 21;
+            mazeGrid = generateMazeWithGuaranteedPath(MAZE_ROWS, MAZE_COLS);
+            buildMaze(mazeGrid);
+            updateMinimap();
+            updateStats();
+            animate();
+
+            findBtn.addEventListener('click', findPath);
+            resetBtn.addEventListener('click', resetMaze);
+            
+            rowsInput.addEventListener('change', resetMaze);
+            colsInput.addEventListener('change', resetMaze);
+
+            window.addEventListener('resize', () => {
+                resizeMinimap();
+                updateMinimap();
+            });
+
+            setTimeout(() => {
+                findPath();
+            }, 400);
+        }
+
+        init();
+    </script>
+</body>
+</html>
