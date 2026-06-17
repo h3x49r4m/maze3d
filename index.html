@@ -337,10 +337,14 @@
 
         // Algorithm colors for visited cells
         const ALGO_COLORS = {
+            //bfs: { visited: 0x44aaff, path: 0xff8800, name: 'BFS' },
+            //dfs: { visited: 0xff66aa, path: 0xff4400, name: 'DFS' },
+            //astar: { visited: 0x66dd88, path: 0xffcc00, name: 'A*' },
+            //dijkstra: { visited: 0xaa88ff, path: 0xff66cc, name: 'Dijkstra' }
             bfs: { visited: 0x44aaff, path: 0xff8800, name: 'BFS' },
-            dfs: { visited: 0xff66aa, path: 0xff4400, name: 'DFS' },
-            astar: { visited: 0x66dd88, path: 0xffcc00, name: 'A*' },
-            dijkstra: { visited: 0xaa88ff, path: 0xff66cc, name: 'Dijkstra' }
+            dfs: { visited: 0x44aaff, path: 0xaa4400, name: 'DFS' },
+            astar: { visited: 0x44aaff, path: 0xffee88, name: 'A*' },
+            dijkstra: { visited: 0x44aaff, path: 0xee88ff, name: 'Dijkstra' }
         };
 
         // --- DOM refs ---
